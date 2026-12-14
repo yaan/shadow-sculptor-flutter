@@ -29,4 +29,9 @@ void main() {
       );
     }
   });
+
+  test('chapters cover all levels in order', () {
+    final covered = Levels.chapters.expand((c) => c.levelIds).toList();
+    expect(covered, Levels.all.map((l) => l.id).toList());
+  });
 }

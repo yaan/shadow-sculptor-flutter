@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../audio/sound_service.dart';
 import '../model/levels.dart';
 import '../model/models.dart';
 import '../model/shadow_projector.dart';
 import '../scoring/shadow_scorer.dart';
+import 'progress_store.dart';
 
 class GameController extends ChangeNotifier {
   static const double winScore = 0.95;
@@ -12,6 +14,8 @@ class GameController extends ChangeNotifier {
 
   final List<LevelDefinition> levels = Levels.all;
   final ShadowScorer _scorer = ShadowScorer();
+  final ProgressStore? progress;
+  final SoundService? sound;
 
   int _levelIndex = 0;
   int get levelIndex => _levelIndex;
@@ -48,8 +52,8 @@ class GameController extends ChangeNotifier {
 
   Timer? _holdTimer;
 
-  GameController() {
-    loadLevel(0);
+  GameController({this.progress, this.sound, int initialLevelIndex = 0}) {
+    loadLevel(initialLevelIndex);
   }
 
   @override
@@ -113,6 +117,7 @@ class GameController extends ChangeNotifier {
     final target = order[order.indexOf(p.trackIndex) + dir];
     placed[id] = p.copyWith(trackIndex: target);
     _activeTrack = target;
+    sound?.playWoodClack();
     _recompute();
   }
 
@@ -134,6 +139,7 @@ class GameController extends ChangeNotifier {
       placed.remove(blockId);
       _selectedId = null;
     }
+    sound?.playWoodClack();
     _recompute();
   }
 
@@ -182,6 +188,8 @@ class GameController extends ChangeNotifier {
         _completed = true;
         timer.cancel();
         _holdTimer = null;
+        sound?.playLanternChime();
+        progress?.recordCompletion(level.id, _result.score);
       }
       notifyListeners();
     });

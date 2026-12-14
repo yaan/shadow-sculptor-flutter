@@ -27,12 +27,16 @@ class ScoreResult {
 
 /// Synchronous 128x128 offscreen rasterizer and pixel-overlap scorer.
 ///
-/// Uses a pure-Dart scanline polygon fill into a [Uint8List] (16,384 bytes)
-/// so scoring runs synchronously in <1 ms on both Android and iOS without
-/// GPU readback overhead.
+/// Each pixel stores a 4-bit bitmask:
+/// - bit 0 (1): solid shadow (with cutout masks cleared)
+/// - bits 1..3: Amber / Cyan / Crimson stained-glass light channels
+///
+/// Overlapping stained-glass beams OR their bits together so mixed color zones
+/// are scored accurately alongside solid silhouettes.
 class ShadowScorer {
   static const int size = 128;
   static const double spillPenalty = 0.75;
+  static const int _solidBit = 1;
 
   final Uint8List _targetPixels = Uint8List(size * size);
   final Uint8List _livePixels = Uint8List(size * size);
@@ -51,20 +55,33 @@ class ShadowScorer {
 
   void _render(Uint8List buffer, List<ShadowShape> shapes) {
     buffer.fillRange(0, buffer.length, 0);
-    // Solids/glass first, then cutout masks carve out of the shadow layer.
+    // 1. Solid silhouettes
     for (final s in shapes) {
-      if (s.blockType != BlockType.cutoutMask) {
-        _fillPolygon(buffer, s.polygon, 1);
+      if (s.blockType == BlockType.solid) {
+        _fillPolygon(buffer, s.polygon, _solidBit, orBits: true);
       }
     }
+    // 2. Cutout masks clear the solid shadow bit
     for (final s in shapes) {
       if (s.blockType == BlockType.cutoutMask) {
-        _fillPolygon(buffer, s.polygon, 0);
+        _fillPolygon(buffer, s.polygon, ~_solidBit, andBits: true);
+      }
+    }
+    // 3. Stained-glass beams OR their color channel bit
+    for (final s in shapes) {
+      if (s.blockType == BlockType.stainedGlass && s.glassColor != null) {
+        _fillPolygon(buffer, s.polygon, s.glassColor!.maskBit, orBits: true);
       }
     }
   }
 
-  void _fillPolygon(Uint8List buffer, List<Vec> poly, int value) {
+  void _fillPolygon(
+    Uint8List buffer,
+    List<Vec> poly,
+    int mask, {
+    bool orBits = false,
+    bool andBits = false,
+  }) {
     final n = poly.length;
     if (n < 3) return;
 
@@ -104,7 +121,14 @@ class ShadowScorer {
         final xStart = (_intersections[k] - 0.5).ceil().clamp(0, size - 1);
         final xEnd = (_intersections[k + 1] - 0.5).floor().clamp(0, size - 1);
         for (var x = xStart; x <= xEnd; x++) {
-          buffer[rowOffset + x] = value;
+          final idx = rowOffset + x;
+          if (orBits) {
+            buffer[idx] |= mask;
+          } else if (andBits) {
+            buffer[idx] &= mask;
+          } else {
+            buffer[idx] = mask;
+          }
         }
       }
     }
@@ -115,12 +139,12 @@ class ShadowScorer {
     var spill = 0;
     var total = 0;
     for (var i = 0; i < target.length; i++) {
-      final t = target[i] != 0;
-      final l = live[i] != 0;
-      if (t) total++;
-      if (t && l) {
+      final t = target[i];
+      final l = live[i];
+      if (t != 0) total++;
+      if (t != 0 && l == t) {
         matched++;
-      } else if (l) {
+      } else if (l != 0) {
         spill++;
       }
     }

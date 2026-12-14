@@ -10,6 +10,7 @@ class TurntableDial extends StatefulWidget {
   final bool enabled;
   final bool snapEnabled;
   final ValueChanged<double> onAngleChange;
+  final VoidCallback? onDetentTick;
 
   const TurntableDial({
     super.key,
@@ -17,6 +18,7 @@ class TurntableDial extends StatefulWidget {
     required this.enabled,
     required this.snapEnabled,
     required this.onAngleChange,
+    this.onDetentTick,
   });
 
   @override
@@ -70,6 +72,7 @@ class _TurntableDialState extends State<TurntableDial> {
                   if (tick != _lastTick) {
                     _lastTick = tick;
                     HapticFeedback.selectionClick();
+                    widget.onDetentTick?.call();
                   }
                   widget.onAngleChange(v);
                 }

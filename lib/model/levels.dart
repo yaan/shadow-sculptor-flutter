@@ -327,6 +327,110 @@ class Levels {
     ],
   );
 
+  static Block _stainedGlass(
+    String id,
+    String name,
+    List<Vec> poly,
+    GlassColor color, {
+    double heightOffset = 0.0,
+  }) =>
+      Block(
+        id: id,
+        name: name,
+        polygon: poly,
+        blockType: BlockType.stainedGlass,
+        heightOffset: heightOffset,
+        woodColor: color.argb,
+        glassColor: color,
+      );
+
+  static final LevelDefinition _level9 = LevelDefinition(
+    id: 9,
+    title: 'Sunset Window',
+    hint: 'Amber sun above, cyan sea below, divided by the dark horizon bar.',
+    tracks: const [Track(-12.0), Track(0.0), Track(12.0)],
+    blocks: [
+      _stainedGlass('sun', 'Amber sun', _circle(0.07), GlassColor.amber, heightOffset: -0.075),
+      Block(
+        id: 'horizon',
+        name: 'Horizon bar',
+        polygon: _rect(0.13, 0.016),
+        heightOffset: 0.0,
+        woodColor: 0xFF5E3B20,
+      ),
+      _stainedGlass('sea', 'Cyan sea', _rect(0.11, 0.045), GlassColor.cyan, heightOffset: 0.068),
+    ],
+    solution: const [
+      PlacedBlock(blockId: 'sun', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'horizon', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'sea', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+    ],
+  );
+
+  static final LevelDefinition _level10 = LevelDefinition(
+    id: 10,
+    title: 'Prism Lantern',
+    hint: 'Overlap Amber and Cyan on the side tracks to blend green in the centre, then crown it with Crimson.',
+    tracks: const [Track(-12.0), Track(0.0), Track(12.0)],
+    blocks: [
+      _stainedGlass('amber_beam', 'Amber pane', _rect(0.065, 0.085), GlassColor.amber, heightOffset: 0.03),
+      _stainedGlass('cyan_beam', 'Cyan pane', _rect(0.065, 0.085), GlassColor.cyan, heightOffset: 0.03),
+      _stainedGlass('crimson_cap', 'Crimson peak', _triangle(0.10, -0.07, 0.02), GlassColor.crimson, heightOffset: -0.09),
+    ],
+    solution: const [
+      PlacedBlock(blockId: 'amber_beam', trackIndex: 0, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'cyan_beam', trackIndex: 2, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'crimson_cap', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+    ],
+  );
+
+  static final LevelDefinition _level11 = LevelDefinition(
+    id: 11,
+    title: 'Rose Window',
+    hint: 'Carve the stone ring with the cutout disc, then turn the Amber glass bar 90° to cross the Crimson bar.',
+    tracks: const [Track(0.0)],
+    blocks: [
+      Block(id: 'ring', name: 'Stone disc', polygon: _circle(0.125), woodColor: 0xFF6B4423),
+      _cutout('hole', 'Window cutout', _circle(0.09), 0.0),
+      _stainedGlass('bar_v', 'Crimson bar', _rect(0.025, 0.085), GlassColor.crimson),
+      _stainedGlass('bar_h', 'Amber bar', _rect(0.025, 0.085), GlassColor.amber),
+    ],
+    solution: const [
+      PlacedBlock(blockId: 'ring', trackIndex: 0, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'hole', trackIndex: 0, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'bar_v', trackIndex: 0, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'bar_h', trackIndex: 0, depth: 0.5, rotationDegrees: 90.0),
+    ],
+  );
+
+  static final LevelDefinition _level12 = LevelDefinition(
+    id: 12,
+    title: 'Harbour Beacon',
+    hint: 'Place the tower on the centre track, then tilt the Amber and Crimson beams out on the side tracks.',
+    tracks: const [Track(-14.0), Track(0.0), Track(14.0)],
+    blocks: [
+      const Block(
+        id: 'tower',
+        name: 'Beacon',
+        polygon: [
+          Vec(-0.04, -0.09),
+          Vec(0.04, -0.09),
+          Vec(0.07, 0.09),
+          Vec(-0.07, 0.09),
+        ],
+        heightOffset: 0.07,
+        woodColor: 0xFF7E5230,
+      ),
+      _stainedGlass('beam_l', 'Amber beam', _triangle(0.05, -0.09, 0.04), GlassColor.amber, heightOffset: -0.06),
+      _stainedGlass('beam_r', 'Crimson beam', _triangle(0.05, -0.09, 0.04), GlassColor.crimson, heightOffset: -0.06),
+    ],
+    solution: const [
+      PlacedBlock(blockId: 'tower', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'beam_l', trackIndex: 0, depth: 0.5, rotationDegrees: 285.0),
+      PlacedBlock(blockId: 'beam_r', trackIndex: 2, depth: 0.5, rotationDegrees: 75.0),
+    ],
+  );
+
   static final List<LevelDefinition> all = [
     _level1,
     _level2,
@@ -336,5 +440,30 @@ class Levels {
     _level6,
     _level7,
     _level8,
+    _level9,
+    _level10,
+    _level11,
+    _level12,
+  ];
+
+  static const List<StoryChapter> chapters = [
+    StoryChapter(
+      id: 1,
+      title: 'Chapter I · Simple Silhouettes',
+      subtitle: 'Depth tracks & the brass turntable',
+      levelIds: [1, 2, 3],
+    ),
+    StoryChapter(
+      id: 2,
+      title: 'Chapter II · Negative Space',
+      subtitle: 'Carving light with cutout masks',
+      levelIds: [4, 5, 6, 7, 8],
+    ),
+    StoryChapter(
+      id: 3,
+      title: 'Chapter III · Stained Glass',
+      subtitle: 'Blending amber, cyan & crimson beams',
+      levelIds: [9, 10, 11, 12],
+    ),
   ];
 }

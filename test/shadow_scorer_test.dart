@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadow_sculptor/model/levels.dart';
+import 'package:shadow_sculptor/model/models.dart';
 import 'package:shadow_sculptor/model/shadow_projector.dart';
 import 'package:shadow_sculptor/scoring/shadow_scorer.dart';
 
@@ -26,6 +27,32 @@ void main() {
 
   test('empty target scores zero', () {
     expect(ShadowScorer.compare(buf([]), buf([5])).score, 0.0);
+  });
+
+  test('wrong stained-glass color does not match', () {
+    final scorer = ShadowScorer();
+    final square = [
+      const Vec(0.25, 0.25),
+      const Vec(0.75, 0.25),
+      const Vec(0.75, 0.75),
+      const Vec(0.25, 0.75),
+    ];
+    scorer.loadTarget([
+      ShadowShape(
+        polygon: square,
+        blockType: BlockType.stainedGlass,
+        glassColor: GlassColor.amber,
+      ),
+    ]);
+    final res = scorer.updateLive([
+      ShadowShape(
+        polygon: square,
+        blockType: BlockType.stainedGlass,
+        glassColor: GlassColor.cyan,
+      ),
+    ]);
+    expect(res.matchedPixels, 0);
+    expect(res.score, 0.0);
   });
 
   test('every level solution scores 1.0 against its own target', () {
