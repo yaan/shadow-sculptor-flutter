@@ -1,6 +1,6 @@
-# Shadow Sculptor (Flutter)
+# Silhouette Sculptor (Flutter)
 
-Cross-platform (Android & iOS) Flutter port of **Shadow Sculptor**, a cozy, offline-first 2D spatial puzzle game set in a miniature wooden workshop at night.
+Cross-platform (Android & iOS) Flutter port of **Silhouette Sculptor**, a cozy, offline-first 2D spatial puzzle game set in a miniature wooden workshop at night.
 
 ## Gameplay
 
