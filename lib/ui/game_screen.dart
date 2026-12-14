@@ -9,8 +9,13 @@ import 'turntable_dial.dart';
 
 class GameScreen extends StatelessWidget {
   final GameController controller;
+  final VoidCallback? onBackToScrapbook;
 
-  const GameScreen({super.key, required this.controller});
+  const GameScreen({
+    super.key,
+    required this.controller,
+    this.onBackToScrapbook,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +39,12 @@ class GameScreen extends StatelessWidget {
                         color: Workshop.night,
                         child: Column(
                           children: [
-                            Expanded(child: _Tabletop(vm: controller)),
+                            Expanded(
+                              child: _Tabletop(
+                                vm: controller,
+                                onBackToScrapbook: onBackToScrapbook,
+                              ),
+                            ),
                             _BlockTray(vm: controller),
                             _DialBar(vm: controller),
                           ],
@@ -43,7 +53,11 @@ class GameScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (controller.completed) _CompleteOverlay(vm: controller),
+                if (controller.completed)
+                  _CompleteOverlay(
+                    vm: controller,
+                    onBackToScrapbook: onBackToScrapbook,
+                  ),
               ],
             ),
           ),
@@ -92,8 +106,10 @@ class _ProjectionWall extends StatefulWidget {
 }
 
 class _ProjectionWallState extends State<_ProjectionWall>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _pulseController;
+  late final AnimationController _dustController;
+  late final List<_DustMote> _motes;
 
   @override
   void initState() {
@@ -102,11 +118,30 @@ class _ProjectionWallState extends State<_ProjectionWall>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
+    _dustController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+    final rng = math.Random(42);
+    _motes = List.generate(
+      20,
+      (_) => _DustMote(
+        x: 0.12 + rng.nextDouble() * 0.76,
+        yOffset: rng.nextDouble(),
+        speed: 0.6 + rng.nextDouble() * 0.8,
+        swayAmp: 0.015 + rng.nextDouble() * 0.025,
+        swayFreq: 1.0 + rng.nextDouble() * 2.0,
+        phase: rng.nextDouble() * math.pi * 2.0,
+        radius: 1.2 + rng.nextDouble() * 1.8,
+        alpha: 0.16 + rng.nextDouble() * 0.28,
+      ),
+    );
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
+    _dustController.dispose();
     super.dispose();
   }
 
@@ -116,7 +151,7 @@ class _ProjectionWallState extends State<_ProjectionWall>
     return Stack(
       children: [
         AnimatedBuilder(
-          animation: _pulseController,
+          animation: Listenable.merge([_pulseController, _dustController]),
           builder: (context, _) {
             final pulse = 0.85 + 0.15 * _pulseController.value;
             return CustomPaint(
@@ -126,6 +161,8 @@ class _ProjectionWallState extends State<_ProjectionWall>
                 selectedId: vm.selectedId,
                 completed: vm.completed,
                 pulse: pulse,
+                dustPhase: _dustController.value,
+                motes: _motes,
               ),
               size: Size.infinite,
             );
@@ -161,12 +198,36 @@ class _ProjectionWallState extends State<_ProjectionWall>
   }
 }
 
+class _DustMote {
+  final double x;
+  final double yOffset;
+  final double speed;
+  final double swayAmp;
+  final double swayFreq;
+  final double phase;
+  final double radius;
+  final double alpha;
+
+  const _DustMote({
+    required this.x,
+    required this.yOffset,
+    required this.speed,
+    required this.swayAmp,
+    required this.swayFreq,
+    required this.phase,
+    required this.radius,
+    required this.alpha,
+  });
+}
+
 class _ProjectionWallPainter extends CustomPainter {
   final List<ShadowShape> targetShapes;
   final List<ShadowShape> liveShapes;
   final String? selectedId;
   final bool completed;
   final double pulse;
+  final double dustPhase;
+  final List<_DustMote> motes;
 
   const _ProjectionWallPainter({
     required this.targetShapes,
@@ -174,6 +235,8 @@ class _ProjectionWallPainter extends CustomPainter {
     required this.selectedId,
     required this.completed,
     required this.pulse,
+    required this.dustPhase,
+    required this.motes,
   });
 
   @override
@@ -198,11 +261,13 @@ class _ProjectionWallPainter extends CustomPainter {
     final left = (size.width - side) / 2.0;
     final top = (size.height - side) / 2.0;
 
-    // Chalk target (cutouts punched out of chalk fill and outlined inside solids)
+    // Chalk target (solid silhouettes with cutouts punched out, plus stained-glass target zones)
     final tSolids =
-        targetShapes.where((s) => s.blockType != BlockType.cutoutMask).toList();
+        targetShapes.where((s) => s.blockType == BlockType.solid).toList();
     final tCuts =
         targetShapes.where((s) => s.blockType == BlockType.cutoutMask).toList();
+    final tGlass =
+        targetShapes.where((s) => s.blockType == BlockType.stainedGlass).toList();
 
     final chalkFill = Paint()..color = Workshop.chalk.withValues(alpha: 0.22);
     final chalkStroke = Paint()
@@ -234,11 +299,27 @@ class _ProjectionWallPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Live cast shadows (solids first, cutouts punched out via saveLayer)
+    for (final g in tGlass) {
+      final tint = Color(g.glassColor?.argb ?? Workshop.lantern.toARGB32());
+      final path = _wallPath(g.polygon, left, top, side);
+      canvas.drawPath(path, Paint()..color = tint.withValues(alpha: 0.16));
+      canvas.drawPath(
+        _dashedPath(path, 9.0, 6.0),
+        Paint()
+          ..color = tint.withValues(alpha: 0.92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // Live cast shadows (solids first with cutouts punched out, then stained-glass beams)
     final lSolids =
-        liveShapes.where((s) => s.blockType != BlockType.cutoutMask).toList();
+        liveShapes.where((s) => s.blockType == BlockType.solid).toList();
     final lCuts =
         liveShapes.where((s) => s.blockType == BlockType.cutoutMask).toList();
+    final lGlass =
+        liveShapes.where((s) => s.blockType == BlockType.stainedGlass).toList();
     final shadowPaint = Paint()..color = Workshop.shadow.withValues(alpha: 0.93);
 
     if (lCuts.isEmpty) {
@@ -257,6 +338,24 @@ class _ProjectionWallPainter extends CustomPainter {
         );
       }
       canvas.restore();
+    }
+
+    for (final g in lGlass) {
+      final tint = Color(g.glassColor?.argb ?? Workshop.lantern.toARGB32());
+      final path = _wallPath(g.polygon, left, top, side);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = tint.withValues(alpha: 0.50)
+          ..blendMode = BlendMode.plus,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = tint.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
     }
 
     // Faint outline where unselected cutout masks sit
@@ -288,6 +387,19 @@ class _ProjectionWallPainter extends CustomPainter {
           break;
         }
       }
+    }
+
+    // Floating dust motes drifting inside the lantern light cone
+    for (final m in motes) {
+      final yNorm = 1.0 - ((m.yOffset + dustPhase * m.speed) % 1.0);
+      final xNorm = m.x +
+          math.sin(dustPhase * math.pi * 2.0 * m.swayFreq + m.phase) * m.swayAmp;
+      final fade = math.sin(yNorm * math.pi).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        Offset(xNorm * size.width, yNorm * size.height),
+        m.radius,
+        Paint()..color = Workshop.chalk.withValues(alpha: m.alpha * fade),
+      );
     }
 
     // Completion glow
@@ -444,7 +556,8 @@ class _TableGeo {
 
 class _Tabletop extends StatefulWidget {
   final GameController vm;
-  const _Tabletop({required this.vm});
+  final VoidCallback? onBackToScrapbook;
+  const _Tabletop({required this.vm, this.onBackToScrapbook});
 
   @override
   State<_Tabletop> createState() => _TabletopState();
@@ -488,9 +601,21 @@ class _TabletopState extends State<_Tabletop> {
             Positioned(
               top: 4,
               left: 4,
-              child: TextButton(
-                onPressed: vm.resetLevel,
-                child: const Text('Reset', style: TextStyle(color: Workshop.brass)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.onBackToScrapbook != null)
+                    TextButton(
+                      onPressed: widget.onBackToScrapbook,
+                      child: const Text('Scrapbook',
+                          style: TextStyle(color: Workshop.brass)),
+                    ),
+                  TextButton(
+                    onPressed: vm.resetLevel,
+                    child: const Text('Reset',
+                        style: TextStyle(color: Workshop.brass)),
+                  ),
+                ],
               ),
             ),
             Positioned(
@@ -650,6 +775,19 @@ class _TabletopPainter extends CustomPainter {
             ..color = Colors.white.withValues(alpha: 0.8)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5,
+        );
+      } else if (block.blockType == BlockType.stainedGlass) {
+        final tint = Color(block.glassColor?.argb ?? block.woodColor);
+        canvas.drawPath(
+          path,
+          Paint()..color = tint.withValues(alpha: 0.65),
+        );
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = tint.withValues(alpha: 0.95)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
         );
       } else {
         canvas.drawPath(
@@ -853,6 +991,19 @@ class _TrayBlockPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2,
       );
+    } else if (block.blockType == BlockType.stainedGlass) {
+      final tint = Color(block.glassColor?.argb ?? block.woodColor);
+      canvas.drawPath(
+        path,
+        Paint()..color = tint.withValues(alpha: onTable ? 0.35 : 0.72),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = tint.withValues(alpha: 0.95)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     } else {
       canvas.drawPath(
         path,
@@ -927,6 +1078,7 @@ class _DialBar extends StatelessWidget {
               onAngleChange: (a) {
                 if (sel != null) vm.setRotation(sel, a);
               },
+              onDetentTick: () => vm.sound?.playDialTick(),
             ),
           ),
           SizedBox(
@@ -951,7 +1103,8 @@ class _DialBar extends StatelessWidget {
 
 class _CompleteOverlay extends StatelessWidget {
   final GameController vm;
-  const _CompleteOverlay({required this.vm});
+  final VoidCallback? onBackToScrapbook;
+  const _CompleteOverlay({required this.vm, this.onBackToScrapbook});
 
   @override
   Widget build(BuildContext context) {
@@ -999,6 +1152,12 @@ class _CompleteOverlay extends StatelessWidget {
               onPressed: vm.resetLevel,
               child: const Text('Replay', style: TextStyle(color: Workshop.brass)),
             ),
+            if (onBackToScrapbook != null)
+              TextButton(
+                onPressed: onBackToScrapbook,
+                child: const Text('Scrapbook',
+                    style: TextStyle(color: Workshop.brass)),
+              ),
           ],
         ),
       ),

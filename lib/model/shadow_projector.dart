@@ -37,6 +37,7 @@ class ShadowProjector {
       polygon: poly,
       blockType: block.blockType,
       blockId: block.id,
+      glassColor: block.glassColor,
     );
   }
 
