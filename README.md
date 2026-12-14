@@ -28,4 +28,24 @@ flutter test
 flutter build apk --debug
 ```
 
+## Play Store Release (Android)
+
+1. Generate an upload keystore (one-time, keep it backed up outside git):
+   ```sh
+   keytool -genkey -v -keystore android/app/upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Create `android/key.properties` (git-ignored):
+   ```properties
+   storePassword=YOUR_STORE_PASSWORD
+   keyPassword=YOUR_KEY_PASSWORD
+   keyAlias=upload
+   storeFile=upload-keystore.jks
+   ```
+3. Build the signed App Bundle:
+   ```sh
+   flutter build appbundle --release
+   ```
+   Upload `build/app/outputs/bundle/release/app-release.aab` to Play Console.
+   A 512×512 store icon is available at `assets/icon/play_store_512.png`.
+
 For iOS builds, run `flutter build ios` on macOS with Xcode.
