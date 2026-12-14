@@ -5,9 +5,10 @@ import '../game/progress_store.dart';
 import '../model/levels.dart';
 import '../model/models.dart';
 import '../model/shadow_projector.dart';
+import '../services/update_service.dart';
 import 'theme.dart';
 
-class ScrapbookScreen extends StatelessWidget {
+class ScrapbookScreen extends StatefulWidget {
   final ProgressStore progress;
   final SoundService sound;
   final ValueChanged<int> onSelectLevel;
@@ -20,16 +21,29 @@ class ScrapbookScreen extends StatelessWidget {
   });
 
   @override
+  State<ScrapbookScreen> createState() => _ScrapbookScreenState();
+}
+
+class _ScrapbookScreenState extends State<ScrapbookScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateService.checkForUpdate(context);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: progress,
+      listenable: widget.progress,
       builder: (context, _) {
         return Scaffold(
           backgroundColor: Workshop.night,
           body: SafeArea(
             child: Column(
               children: [
-                _Header(progress: progress, sound: sound),
+                _Header(progress: widget.progress, sound: widget.sound),
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -38,8 +52,8 @@ class ScrapbookScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       return _ChapterCard(
                         chapter: Levels.chapters[index],
-                        progress: progress,
-                        onSelectLevel: onSelectLevel,
+                        progress: widget.progress,
+                        onSelectLevel: widget.onSelectLevel,
                       );
                     },
                   ),
