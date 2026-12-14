@@ -431,6 +431,61 @@ class Levels {
     ],
   );
 
+  static final LevelDefinition _level13 = LevelDefinition(
+    id: 13,
+    title: 'Night Owl',
+    hint: 'Place the owl on the centre track, set its Amber eyes on the side tracks, turn the Crimson beak upside down, and add the Cyan chest.',
+    tracks: const [Track(-10.0), Track(0.0), Track(10.0)],
+    blocks: [
+      const Block(
+        id: 'owl_body',
+        name: 'Owl',
+        polygon: [
+          Vec(0.0, -0.105),
+          Vec(0.04, -0.115),
+          Vec(0.075, -0.155),
+          Vec(0.095, -0.075),
+          Vec(0.115, 0.015),
+          Vec(0.095, 0.095),
+          Vec(0.045, 0.145),
+          Vec(0.0, 0.16),
+          Vec(-0.045, 0.145),
+          Vec(-0.095, 0.095),
+          Vec(-0.115, 0.015),
+          Vec(-0.095, -0.075),
+          Vec(-0.075, -0.155),
+          Vec(-0.04, -0.115),
+        ],
+        heightOffset: 0.01,
+        woodColor: 0xFF7E5230,
+      ),
+      _stainedGlass('eye_l', 'Amber eye', _circle(0.028), GlassColor.amber, heightOffset: -0.055),
+      _stainedGlass('eye_r', 'Amber eye', _circle(0.028), GlassColor.amber, heightOffset: -0.055),
+      _stainedGlass('beak', 'Crimson beak', _triangle(0.022, -0.025, 0.02), GlassColor.crimson, heightOffset: -0.02),
+      _stainedGlass(
+        'chest',
+        'Cyan chest',
+        const [
+          Vec(0.0, -0.05),
+          Vec(0.055, 0.0),
+          Vec(0.035, 0.065),
+          Vec(0.0, 0.08),
+          Vec(-0.035, 0.065),
+          Vec(-0.055, 0.0),
+        ],
+        GlassColor.cyan,
+        heightOffset: 0.055,
+      ),
+    ],
+    solution: const [
+      PlacedBlock(blockId: 'owl_body', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'eye_l', trackIndex: 0, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'eye_r', trackIndex: 2, depth: 0.5, rotationDegrees: 0.0),
+      PlacedBlock(blockId: 'beak', trackIndex: 1, depth: 0.5, rotationDegrees: 180.0),
+      PlacedBlock(blockId: 'chest', trackIndex: 1, depth: 0.5, rotationDegrees: 0.0),
+    ],
+  );
+
   static final List<LevelDefinition> all = [
     _level1,
     _level2,
@@ -444,6 +499,7 @@ class Levels {
     _level10,
     _level11,
     _level12,
+    _level13,
   ];
 
   static const List<StoryChapter> chapters = [
@@ -463,7 +519,7 @@ class Levels {
       id: 3,
       title: 'Chapter III · Stained Glass',
       subtitle: 'Blending amber, cyan & crimson beams',
-      levelIds: [9, 10, 11, 12],
+      levelIds: [9, 10, 11, 12, 13],
     ),
   ];
 }
