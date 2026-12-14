@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Workshop {
   static const Color lantern = Color(0xFFFFB74D);

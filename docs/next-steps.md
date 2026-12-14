@@ -27,5 +27,7 @@ This document tracks progress across **Silhouette Sculptor** (`com.silhouettescu
 
 ## Platform Packaging & Next
 - [x] Android release signing via `android/key.properties` + Play Store assets (`assets/icon/play_store_512.png`, `assets/store/feature_graphic_1024x500.png`, `public-docs/index.html`).
-- [ ] Playtest Chapter III (levels 9–12) and audio/dust-mote polish on physical Android device.
+- [x] Google Play Store internal testing track set up for the latest version (`v1.2.0+3`).
+- [ ] Playtest Chapter III (levels 9–12), audio/dust-mote polish, and Play flexible in-app updates on a physical Android device via the internal test track.
+- [ ] Promote from internal testing to closed/production release on Google Play Store.
 - [ ] Build & test on iOS via macOS / Xcode (or CI such as Codemagic / GitHub Actions).
