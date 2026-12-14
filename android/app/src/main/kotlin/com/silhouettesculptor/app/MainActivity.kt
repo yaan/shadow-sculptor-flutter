@@ -1,4 +1,4 @@
-package com.shadowsculptor.shadow_sculptor
+package com.silhouettesculptor.app
 
 import io.flutter.embedding.android.FlutterActivity
 

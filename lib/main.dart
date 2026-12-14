@@ -29,7 +29,7 @@ class _ShadowSculptorAppState extends State<ShadowSculptorApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Shadow Sculptor',
+      title: 'Silhouette Sculptor',
       debugShowCheckedModeBanner: false,
       theme: shadowSculptorTheme(),
       home: GameScreen(controller: _controller),

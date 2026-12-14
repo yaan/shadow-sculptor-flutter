@@ -1,4 +1,4 @@
-# Shadow Sculptor (Flutter) — Next Steps & Roadmap
+# Silhouette Sculptor (Flutter) — Next Steps & Roadmap
 
 This document tracks the remaining work after porting **Phase 1**, **Phase 2**, and the mobile UX refinements (track-shift arrows, tray-only selection, and high-contrast selection outline) to Flutter.
 
